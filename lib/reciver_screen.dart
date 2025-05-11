@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_file/open_file.dart';
+import 'Helper/database_helper.dart';
 
 class ReceiverScreen extends StatefulWidget {
   const ReceiverScreen({super.key});
@@ -15,12 +17,32 @@ class _ReceiverScreenState extends State<ReceiverScreen> {
   String? ipAddress;
   ServerSocket? server;
   double progress = 0.0;
+  final DatabaseHelper dbHelper = DatabaseHelper();
+  List<Map<String, dynamic>> historyList = [];
+  final issent = 'false';
+  late var fp = '';
+
+  void fetchHistory() async {
+    final data = await dbHelper.getHistory();
+    setState(() {
+      historyList = data;
+    });
+  }
+
+  void addNewHistory(String filename, String filepath, String issent) async {
+    String now = DateFormat.yMMMd().format(DateTime.now());
+    if (historyList.isNotEmpty) {
+      await dbHelper.insertHistory(filename, filepath, now, issent);
+    }
+    fetchHistory();
+  }
 
   @override
   void initState() {
     super.initState();
     requestPermission().then((_) => startServer());
     fetchIP();
+    fetchHistory();
   }
 
   Future<String?> getLocalIpAddress() async {
@@ -80,6 +102,7 @@ class _ReceiverScreenState extends State<ReceiverScreen> {
               final fileBytes = buffer.sublist(index + 1);
 
               final downloadPath = await getDownloadPath();
+              fp = downloadPath;
               file = File('$downloadPath/$filename');
               sink = file!.openWrite();
 
@@ -88,7 +111,6 @@ class _ReceiverScreenState extends State<ReceiverScreen> {
                 receivedBytes += fileBytes.length;
                 updateProgress(receivedBytes, fileSize);
               }
-
               metadataParsed = true;
             }
           } else {
@@ -102,6 +124,7 @@ class _ReceiverScreenState extends State<ReceiverScreen> {
           setState(() {
             ipAddress = "File received: $filename";
             progress = 1.0;
+            addNewHistory(filename, fp, issent);
           });
           if (file != null) OpenFile.open(file!.path);
         },

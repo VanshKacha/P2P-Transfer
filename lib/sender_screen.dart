@@ -1,7 +1,8 @@
 import 'dart:io';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart';
+import 'Helper/database_helper.dart';
 
 class SenderScreen extends StatefulWidget {
   const SenderScreen({super.key});
@@ -13,6 +14,21 @@ class SenderScreen extends StatefulWidget {
 class _SenderScreenState extends State<SenderScreen> {
   String status = "Select a file to send";
   double progress = 0.0;
+  final DatabaseHelper dbHelper = DatabaseHelper();
+  List<Map<String, dynamic>> historyList = [];
+
+  void fetchHistory() async {
+    final data = await dbHelper.getHistory();
+    setState(() {
+      historyList = data;
+    });
+  }
+
+  void addNewHistory(String filename, String filepath, String issent) async {
+    String now = DateFormat.yMMMd().format(DateTime.now());
+    await dbHelper.insertHistory(filename, filepath, now, issent);
+    fetchHistory();
+  }
 
   Future<void> sendFile(String filePath, String ip) async {
     try {
@@ -21,6 +37,7 @@ class _SenderScreenState extends State<SenderScreen> {
       final filename = file.uri.pathSegments.last;
       final fileSize = await file.length();
       final header = "$filename|$fileSize\n";
+      final issent = 'true';
 
       socket.add(header.codeUnits);
 
@@ -40,65 +57,16 @@ class _SenderScreenState extends State<SenderScreen> {
       await socket.close();
 
       setState(() {
+        addNewHistory(filename, filePath, issent);
         status = "File sent successfully.";
         progress = 1.0;
       });
     } catch (e) {
       setState(() {
-        status = "Error: $e";
+        status = "Error $e";
       });
     }
   }
-
-  // Future<void> sendFile(String filePath, String ip) async {
-  //   try {
-  //     final socket = await Socket.connect(ip, 4040);
-  //     final file = File(filePath);
-  //     final filename = file.uri.pathSegments.last;
-  //     final fileBytes = await file.readAsBytes();
-  //
-  //     final fileSize = fileBytes.length;
-  //
-  //     // Send filename and file size
-  //     socket.write("$filename|$fileSize\n");
-  //     socket.add(fileBytes);
-  //
-  //     await socket.flush();
-  //     await socket.close();
-  //
-  //     setState(() {
-  //       status = "File sent successfully.";
-  //     });
-  //   } catch (e) {
-  //     setState(() {
-  //       status = "Error: $e";
-  //     });
-  //   }
-  // }
-
-  // Future<void> sendFile(String filePath, String ip) async {
-  //   try {
-  //     final socket = await Socket.connect(ip, 4040);
-  //     final file = File(filePath);
-  //     final filename = file.uri.pathSegments.last;
-  //     final bytes = await file.readAsBytes();
-  //
-  //     // Send filename first followed by a separator
-  //     socket.write("$filename\n");
-  //     socket.add(bytes);
-  //
-  //     await socket.flush();
-  //     await socket.close();
-  //
-  //     setState(() {
-  //       status = "File sent successfully.";
-  //     });
-  //   } catch (e) {
-  //     setState(() {
-  //       status = "File Not Found!";
-  //     });
-  //   }
-  // }
 
   void pickAndSendFile() async {
     final result = await FilePicker.platform.pickFiles();
@@ -130,6 +98,13 @@ class _SenderScreenState extends State<SenderScreen> {
         status = "No file selected.";
       });
     }
+  }
+
+  @override
+  void initState() {
+    // TODO: implement initState
+    super.initState();
+    fetchHistory();
   }
 
   @override

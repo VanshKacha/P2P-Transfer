@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wifiwithftp/history_screen.dart';
 import 'package:wifiwithftp/reciver_screen.dart';
 import 'package:wifiwithftp/sender_screen.dart';
 
@@ -80,8 +81,8 @@ class HomeScreen extends StatelessWidget {
                 padding: EdgeInsets.only(
                   top: 40,
                   bottom: 40,
-                  left: 50,
-                  right: 50,
+                  left: 60,
+                  right: 60,
                 ),
               ),
               child: Column(
@@ -106,6 +107,13 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => HistoryScreen()));
+        },
+        child: Image.asset('assets/images/history.jpg', width: 30,),
+        backgroundColor: Color.fromARGB(100, 6, 43, 97),
       ),
     );
   }
